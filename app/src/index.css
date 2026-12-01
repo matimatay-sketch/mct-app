@@ -283,3 +283,34 @@ details.card.form > button { margin-bottom: 8px; }
 .session-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 h1 { overflow-wrap: anywhere; hyphens: auto; }
 .player h1 { font-size: 1.35rem; }
+
+/* Pinkode */
+.lock {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--bg);
+  overflow-y: auto;
+  padding: calc(env(safe-area-inset-top) + 24px) 16px calc(env(safe-area-inset-bottom) + 24px);
+}
+.lock-inner { max-width: 360px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; justify-content: center; }
+.pinpad { text-align: center; }
+.pin-title { font-size: 1.3rem; padding: 0; margin-bottom: 20px; }
+.pin-dots { display: flex; justify-content: center; gap: 14px; margin-bottom: 8px; }
+.pin-dots span { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); }
+.pin-dots span.filled { background: var(--text); border-color: var(--text); }
+.pin-msg { min-height: 1.5em; color: var(--muted); font-size: 0.9rem; }
+.pin-msg.error { color: var(--danger); }
+.shake { animation: shake 0.4s; }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+@media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
+.keys { display: grid; grid-template-columns: repeat(3, 72px); gap: 14px 22px; justify-content: center; margin: 16px 0; }
+.key { width: 72px; height: 72px; border-radius: 50%; font-size: 1.6rem; font-weight: 400; padding: 0; background: var(--surface); }
+.key:active:not(:disabled) { background: var(--accent-soft); }
+.key-del { background: transparent; border-color: transparent; font-size: 1.4rem; color: var(--muted); }
+.key-del:disabled { opacity: 0; }
+.pin-setup .keys { gap: 10px 18px; }
+.form-label { display: block; margin: 12px 0; color: var(--muted); }
+.form-label input { margin-top: 4px; color: var(--text); }
+.danger-btn { background: var(--danger) !important; border-color: var(--danger) !important; color: #fff !important; }
+.form label .segmented { margin-top: 6px; }

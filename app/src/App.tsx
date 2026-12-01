@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import LockScreen from './components/LockScreen'
 import {
   getSettings,
   listCas,
@@ -99,6 +100,9 @@ export default function App() {
   const [sessions, setSessions] = useState<ExerciseSession[]>([])
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
   const [loaded, setLoaded] = useState(false)
+  /** null = ved ikke endnu (indstillinger ikke indlæst) */
+  const [locked, setLocked] = useState<boolean | null>(null)
+  const hiddenAt = useRef<number | null>(null)
 
   const reload = useCallback(async () => {
     const [w, s, c, x] = await Promise.all([listWorries(), getSettings(), listCas(), listSessions()])
@@ -107,6 +111,8 @@ export default function App() {
     setSessions(x)
     setSettings(s)
     setLoaded(true)
+    // første indlæsning: lås, hvis der er en pinkode
+    setLocked((l) => (l === null ? !!s.pin : l))
   }, [])
 
   useEffect(() => {
@@ -119,6 +125,21 @@ export default function App() {
     return () => removeEventListener('hashchange', onHash)
   }, [])
 
+  // Lås igen, når appen har været i baggrunden længe nok
+  useEffect(() => {
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt.current = Date.now()
+      } else if (hiddenAt.current != null) {
+        const away = Date.now() - hiddenAt.current
+        hiddenAt.current = null
+        if (settings.pin && away >= settings.lockAfter * 1000) setLocked(true)
+      }
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [settings.pin, settings.lockAfter])
+
   const go = (t: Tab) => {
     location.hash = t
     setTab(t)
@@ -126,8 +147,14 @@ export default function App() {
 
   const pending = worries.filter((w) => w.status === 'pending')
 
+  if (locked === null) return null
+  // Ved start vises intet indhold, før koden er tastet
+  if (locked && !loaded) return null
+
   return (
-    <div className="shell">
+    <>
+      {locked && settings.pin && <LockScreen pin={settings.pin} onUnlock={() => setLocked(false)} />}
+      <div className="shell" aria-hidden={locked || undefined} inert={locked || undefined}>
       <button
         className={tab === 'settings' ? 'settings-btn active' : 'settings-btn'}
         aria-label="Indstillinger"
@@ -168,6 +195,7 @@ export default function App() {
           </button>
         ))}
       </nav>
-    </div>
+      </div>
+    </>
   )
 }

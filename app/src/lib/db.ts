@@ -26,6 +26,17 @@ export interface Settings {
   volume: number
   /** varighed af distanceret opmærksomhed (min) */
   dmMinutes: number
+  /** pinkode (kun hash + salt gemmes) */
+  pin?: PinData
+  /** lås efter så mange sekunder i baggrunden (0 = straks) */
+  lockAfter: number
+}
+
+export interface PinData {
+  hash: string
+  salt: string
+  length: number
+  iterations: number
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -35,6 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
   speechRate: 0.9,
   volume: 0.8,
   dmMinutes: 5,
+  lockAfter: 60,
 }
 
 export interface ExerciseSession {
@@ -148,6 +160,31 @@ export async function saveSettings(s: Settings) {
   await (await db()).put('settings', s, 'main')
 }
 
+/** Opdater kun pinkoden – læser de nyeste indstillinger først. */
+export async function savePin(pin: PinData | undefined) {
+  const s = await getSettings()
+  await saveSettings({ ...s, pin })
+}
+
+/** Sletter ALLE data på enheden. Kan ikke fortrydes. */
+export async function deleteEverything() {
+  if (dbPromise) {
+    ;(await dbPromise).close()
+    dbPromise = null
+  }
+  await new Promise<void>((resolve, reject) => {
+    const r = indexedDB.deleteDatabase('mct-app')
+    r.onsuccess = () => resolve()
+    r.onerror = () => reject(r.error)
+    r.onblocked = () => resolve()
+  })
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith('mct.')) localStorage.removeItem(k)
+  } catch {
+    /* ignore */
+  }
+}
+
 /* ---------- CAS ---------- */
 
 export async function getCas(date: string): Promise<CasEntry | undefined> {
@@ -197,11 +234,17 @@ export async function exportData(): Promise<Backup> {
     app: 'mct-app',
     version: 3,
     exportedAt: new Date().toISOString(),
-    settings: await getSettings(),
+    settings: await settingsWithoutPin(),
     worries: await listWorries(),
     cas: await listCas(),
     sessions: await listSessions(),
   }
+}
+
+async function settingsWithoutPin(): Promise<Settings> {
+  const s = await getSettings()
+  delete s.pin
+  return s
 }
 
 const isScore = (n: unknown) => typeof n === 'number' && n >= 0 && n <= 100
@@ -211,6 +254,7 @@ export async function importData(raw: unknown): Promise<{ worries: number; cas: 
   if (!b || b.app !== 'mct-app' || !Array.isArray(b.worries)) {
     throw new Error('Filen ligner ikke en backup fra denne app.')
   }
+  const current = await getSettings()
   const d = await db()
   const tx = d.transaction(['worries', 'settings', 'cas', 'sessions'], 'readwrite')
   let worries = 0
@@ -234,7 +278,10 @@ export async function importData(raw: unknown): Promise<{ worries: number; cas: 
       sessions++
     }
   }
-  if (b.settings) await tx.objectStore('settings').put({ ...DEFAULT_SETTINGS, ...b.settings }, 'main')
+  if (b.settings) {
+    // pinkoden følger enheden, ikke backuppen
+    await tx.objectStore('settings').put({ ...DEFAULT_SETTINGS, ...b.settings, pin: current.pin, lockAfter: current.lockAfter }, 'main')
+  }
   await tx.done
   return { worries, cas, sessions }
 }

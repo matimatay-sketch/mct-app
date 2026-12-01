@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { exportData, importData, saveSettings, type Settings } from '../lib/db'
+import PinSettings from '../components/PinSettings'
 
 interface Props {
   settings: Settings
@@ -63,6 +64,8 @@ export default function SettingsView({ settings, onChange }: Props) {
         </label>
         <p className="muted-text">Vælg et tidspunkt, der ikke ligger lige før sengetid.</p>
       </div>
+
+      <PinSettings settings={settings} onChange={onChange} />
 
       <div className="card form">
         <h2>Dine data</h2>
