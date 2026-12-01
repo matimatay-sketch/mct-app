@@ -131,15 +131,20 @@ button.link.danger { color: var(--danger); }
   border-radius: 0;
   background: none;
   color: var(--muted);
-  padding: 18px 2px 12px;
-  font-size: 0.85rem;
+  padding: 8px 0 6px;
+  font-size: 0.68rem;
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
 }
 .tab.active { color: var(--accent); font-weight: 600; }
 .badge {
   position: absolute;
-  top: 1px;
-  right: 4px;
+  top: 3px;
+  left: calc(50% + 8px);
   min-width: 1.3em;
   padding: 0 6px;
   border-radius: 999px;
@@ -257,3 +262,24 @@ h1 { padding-right: 44px; }
 .data-table th, .data-table td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--border); }
 .data-table th[scope='row'], .data-table thead th:first-child { text-align: left; font-weight: 500; }
 .data-table thead th { color: var(--muted); font-weight: 500; }
+
+.tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -0.01em; }
+.content { padding-bottom: 110px; }
+
+/* Øvelser */
+.exercise .segmented { margin: 12px 0; }
+.exercise .primary { margin-top: 8px; }
+.player-top { min-height: 24px; margin-bottom: 4px; }
+.phase { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; min-height: 1.3em; }
+.progress { height: 4px; background: var(--grid); border-radius: 2px; overflow: hidden; margin: 8px 0 4px; }
+.progress div { height: 100%; background: var(--accent); transition: width 0.2s linear; }
+.actions.center { justify-content: center; }
+.instruction { font-size: 1.15rem; line-height: 1.55; min-height: 7rem; }
+.check { display: flex !important; align-items: center; gap: 10px; color: var(--text) !important; }
+.check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+details.card.form summary { cursor: pointer; color: var(--text); font-weight: 600; }
+details.card.form[open] summary { margin-bottom: 12px; }
+details.card.form > button { margin-bottom: 8px; }
+.session-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+h1 { overflow-wrap: anywhere; hyphens: auto; }
+.player h1 { font-size: 1.35rem; }

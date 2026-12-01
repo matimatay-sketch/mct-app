@@ -1,18 +1,89 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getSettings, listCas, listWorries, DEFAULT_SETTINGS, type CasEntry, type Settings, type Worry } from './lib/db'
+import {
+  getSettings,
+  listCas,
+  listSessions,
+  listWorries,
+  DEFAULT_SETTINGS,
+  type CasEntry,
+  type ExerciseSession,
+  type Settings,
+  type Worry,
+} from './lib/db'
 import PostponeView from './views/PostponeView'
 import WorryTimeView from './views/WorryTimeView'
 import SettingsView from './views/SettingsView'
 import CasView from './views/CasView'
 import ProgressView from './views/ProgressView'
+import ExercisesView from './views/ExercisesView'
 
-type Tab = 'postpone' | 'worrytime' | 'cas' | 'progress' | 'settings'
+type Tab = 'postpone' | 'worrytime' | 'cas' | 'exercises' | 'progress' | 'settings'
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'postpone', label: 'Udsæt' },
-  { id: 'worrytime', label: 'Bekymringstid' },
-  { id: 'cas', label: 'CAS' },
-  { id: 'progress', label: 'Udvikling' },
+const ICON_PROPS = {
+  viewBox: '0 0 24 24',
+  width: 22,
+  height: 22,
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.8,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+  'aria-hidden': true,
+}
+
+const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
+  {
+    id: 'postpone',
+    label: 'Udsæt',
+    icon: (
+      <svg {...ICON_PROPS}>
+        <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" />
+        <path d="M13.5 6.5l4 4" />
+      </svg>
+    ),
+  },
+  {
+    id: 'worrytime',
+    label: 'Bekymringstid',
+    icon: (
+      <svg {...ICON_PROPS}>
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 7.5V12l3 2" />
+      </svg>
+    ),
+  },
+  {
+    id: 'cas',
+    label: 'CAS',
+    icon: (
+      <svg {...ICON_PROPS}>
+        <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+        <circle cx="16" cy="7" r="2" />
+        <circle cx="10" cy="17" r="2" />
+      </svg>
+    ),
+  },
+  {
+    id: 'exercises',
+    label: 'Øvelser',
+    icon: (
+      <svg {...ICON_PROPS}>
+        <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
+        <rect x="3.5" y="14" width="4" height="6" rx="1.5" />
+        <rect x="16.5" y="14" width="4" height="6" rx="1.5" />
+      </svg>
+    ),
+  },
+  {
+    id: 'progress',
+    label: 'Udvikling',
+    icon: (
+      <svg {...ICON_PROPS}>
+        <path d="M4 19h16" />
+        <path d="M5 15l4.5-4.5 3.5 3L19 7" />
+      </svg>
+    ),
+  },
 ]
 
 function tabFromHash(): Tab {
@@ -25,13 +96,15 @@ export default function App() {
   const [tab, setTab] = useState<Tab>(tabFromHash)
   const [worries, setWorries] = useState<Worry[]>([])
   const [cas, setCas] = useState<CasEntry[]>([])
+  const [sessions, setSessions] = useState<ExerciseSession[]>([])
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
   const [loaded, setLoaded] = useState(false)
 
   const reload = useCallback(async () => {
-    const [w, s, c] = await Promise.all([listWorries(), getSettings(), listCas()])
+    const [w, s, c, x] = await Promise.all([listWorries(), getSettings(), listCas(), listSessions()])
     setWorries(w)
     setCas(c)
+    setSessions(x)
     setSettings(s)
     setLoaded(true)
   }, [])
@@ -73,6 +146,8 @@ export default function App() {
           <WorryTimeView worries={worries} settings={settings} onChange={reload} />
         ) : tab === 'cas' ? (
           <CasView entries={cas} onChange={reload} />
+        ) : tab === 'exercises' ? (
+          <ExercisesView settings={settings} sessions={sessions} onChange={reload} />
         ) : tab === 'progress' ? (
           <ProgressView worries={worries} cas={cas} />
         ) : (
@@ -87,7 +162,8 @@ export default function App() {
             aria-current={t.id === tab ? 'page' : undefined}
             onClick={() => go(t.id)}
           >
-            {t.label}
+            {t.icon}
+            <span className="tab-label">{t.label}</span>
             {t.id === 'worrytime' && pending.length > 0 && <span className="badge">{pending.length}</span>}
           </button>
         ))}

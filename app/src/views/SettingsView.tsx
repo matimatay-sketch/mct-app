@@ -30,7 +30,7 @@ export default function SettingsView({ settings, onChange }: Props) {
   const doImport = async (file: File) => {
     try {
       const n = await importData(JSON.parse(await file.text()))
-      setMsg(`Importeret ${n.worries} bekymringer og ${n.cas} CAS-registreringer.`)
+      setMsg(`Importeret ${n.worries} bekymringer, ${n.cas} CAS-registreringer og ${n.sessions} øvelser.`)
       onChange()
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Kunne ikke læse filen.')
