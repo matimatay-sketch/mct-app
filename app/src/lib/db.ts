@@ -23,6 +23,19 @@ export const DEFAULT_SETTINGS: Settings = {
   worryDuration: 15,
 }
 
+export interface CasEntry {
+  /** "YYYY-MM-DD" (lokal dato) */
+  date: string
+  /** 0–100: tid brugt på bekymring/grubleri */
+  worry: number
+  /** 0–100: trusselsmonitorering */
+  threat: number
+  /** 0–100: uhensigtsmæssig mestring */
+  coping: number
+  note?: string
+  updatedAt: number
+}
+
 interface MctDB extends DBSchema {
   worries: {
     key: string
@@ -33,18 +46,27 @@ interface MctDB extends DBSchema {
     key: string
     value: Settings
   }
+  cas: {
+    key: string
+    value: CasEntry
+  }
 }
 
 let dbPromise: Promise<IDBPDatabase<MctDB>> | null = null
 
 function db() {
   if (!dbPromise) {
-    dbPromise = openDB<MctDB>('mct-app', 1, {
-      upgrade(d) {
-        const worries = d.createObjectStore('worries', { keyPath: 'id' })
-        worries.createIndex('by-status', 'status')
-        worries.createIndex('by-created', 'createdAt')
-        d.createObjectStore('settings')
+    dbPromise = openDB<MctDB>('mct-app', 2, {
+      upgrade(d, oldVersion) {
+        if (oldVersion < 1) {
+          const worries = d.createObjectStore('worries', { keyPath: 'id' })
+          worries.createIndex('by-status', 'status')
+          worries.createIndex('by-created', 'createdAt')
+          d.createObjectStore('settings')
+        }
+        if (oldVersion < 2) {
+          d.createObjectStore('cas', { keyPath: 'date' })
+        }
       },
     })
   }
@@ -94,39 +116,72 @@ export async function saveSettings(s: Settings) {
   await (await db()).put('settings', s, 'main')
 }
 
+/* ---------- CAS ---------- */
+
+export async function getCas(date: string): Promise<CasEntry | undefined> {
+  return (await db()).get('cas', date)
+}
+
+/** Nyeste først */
+export async function listCas(): Promise<CasEntry[]> {
+  return (await (await db()).getAll('cas')).reverse()
+}
+
+export async function saveCas(entry: Omit<CasEntry, 'updatedAt'>) {
+  const note = entry.note?.trim()
+  await (await db()).put('cas', { ...entry, note: note || undefined, updatedAt: Date.now() })
+}
+
+export async function deleteCas(date: string) {
+  await (await db()).delete('cas', date)
+}
+
 /* ---------- Eksport / import ---------- */
 
 export interface Backup {
   app: 'mct-app'
-  version: 1
+  version: 1 | 2
   exportedAt: string
   settings: Settings
   worries: Worry[]
+  cas?: CasEntry[]
 }
 
 export async function exportData(): Promise<Backup> {
   return {
     app: 'mct-app',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     settings: await getSettings(),
     worries: await listWorries(),
+    cas: await listCas(),
   }
 }
 
-export async function importData(raw: unknown): Promise<number> {
+const isScore = (n: unknown) => typeof n === 'number' && n >= 0 && n <= 100
+
+export async function importData(raw: unknown): Promise<{ worries: number; cas: number }> {
   const b = raw as Partial<Backup>
   if (!b || b.app !== 'mct-app' || !Array.isArray(b.worries)) {
     throw new Error('Filen ligner ikke en backup fra denne app.')
   }
   const d = await db()
-  const tx = d.transaction(['worries', 'settings'], 'readwrite')
+  const tx = d.transaction(['worries', 'settings', 'cas'], 'readwrite')
+  let worries = 0
+  let cas = 0
   for (const w of b.worries) {
     if (typeof w?.id === 'string' && typeof w.text === 'string') {
       await tx.objectStore('worries').put(w)
+      worries++
+    }
+  }
+  for (const c of b.cas ?? []) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(c?.date ?? '') && isScore(c.worry) && isScore(c.threat) && isScore(c.coping)) {
+      await tx.objectStore('cas').put(c)
+      cas++
     }
   }
   if (b.settings) await tx.objectStore('settings').put({ ...DEFAULT_SETTINGS, ...b.settings }, 'main')
   await tx.done
-  return b.worries.length
+  return { worries, cas }
 }

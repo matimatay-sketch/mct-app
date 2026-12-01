@@ -123,21 +123,22 @@ button.link.danger { color: var(--danger); }
   border-radius: 0;
   background: none;
   color: var(--muted);
-  padding: 14px 4px;
-  font-size: 0.9rem;
+  padding: 18px 2px 12px;
+  font-size: 0.85rem;
   position: relative;
 }
 .tab.active { color: var(--accent); font-weight: 600; }
 .badge {
   position: absolute;
-  top: 4px;
-  right: 10%;
+  top: 1px;
+  right: 4px;
   min-width: 1.3em;
   padding: 0 6px;
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--text);
-  font-size: 0.75rem;
+  font-size: 0.7rem;
+  line-height: 16px;
   font-weight: 500;
 }
 
@@ -145,3 +146,28 @@ button.link.danger { color: var(--danger); }
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
+
+/* CAS */
+.scale { margin: 8px 0 20px; }
+.scale-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.scale-head label { margin: 0; color: var(--text); font-weight: 600; font-size: 1rem; }
+.scale-head output { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 600; min-width: 3.5em; text-align: right; }
+.scale-help { color: var(--muted); font-size: 0.9rem; margin: 2px 0 8px; }
+input[type='range'] { padding: 0; border: none; background: none; accent-color: var(--accent); height: 32px; }
+input[type='range']:focus { outline-offset: 2px; }
+.scale-ends { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); }
+.form .status { margin: 8px 0 0; }
+
+.cas-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.cas-row {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 12px 14px;
+}
+.cas-row.active { border-color: var(--accent); }
+.cas-date { font-weight: 500; }
+.cas-scores { display: flex; gap: 10px; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.9rem; }
+.cas-note { grid-column: 1 / -1; color: var(--muted); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

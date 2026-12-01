@@ -10,6 +10,6 @@ npm run preview   # test produktionsbuild lokalt
 ```
 
 ## Struktur
-- `src/lib/db.ts` – IndexedDB (bekymringer, indstillinger), eksport/import af JSON
+- `src/lib/db.ts` – IndexedDB (bekymringer, CAS-registreringer, indstillinger), eksport/import af JSON
 - `src/lib/time.ts` – dato-/tidshjælpere (dansk format)
-- `src/views/` – skærme: Udsæt, Bekymringstid, Indstillinger
+- `src/views/` – skærme: Udsæt, Bekymringstid, CAS, Indstillinger

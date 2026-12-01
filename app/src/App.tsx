@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getSettings, listWorries, DEFAULT_SETTINGS, type Settings, type Worry } from './lib/db'
+import { getSettings, listCas, listWorries, DEFAULT_SETTINGS, type CasEntry, type Settings, type Worry } from './lib/db'
 import PostponeView from './views/PostponeView'
 import WorryTimeView from './views/WorryTimeView'
 import SettingsView from './views/SettingsView'
+import CasView from './views/CasView'
 
-type Tab = 'postpone' | 'worrytime' | 'settings'
+type Tab = 'postpone' | 'worrytime' | 'cas' | 'settings'
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'postpone', label: 'Udsæt' },
   { id: 'worrytime', label: 'Bekymringstid' },
+  { id: 'cas', label: 'CAS' },
   { id: 'settings', label: 'Indstillinger' },
 ]
 
@@ -20,12 +22,14 @@ function tabFromHash(): Tab {
 export default function App() {
   const [tab, setTab] = useState<Tab>(tabFromHash)
   const [worries, setWorries] = useState<Worry[]>([])
+  const [cas, setCas] = useState<CasEntry[]>([])
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
   const [loaded, setLoaded] = useState(false)
 
   const reload = useCallback(async () => {
-    const [w, s] = await Promise.all([listWorries(), getSettings()])
+    const [w, s, c] = await Promise.all([listWorries(), getSettings(), listCas()])
     setWorries(w)
+    setCas(c)
     setSettings(s)
     setLoaded(true)
   }, [])
@@ -54,6 +58,8 @@ export default function App() {
           <PostponeView pendingCount={pending.length} settings={settings} onSaved={reload} onOpenWorryTime={() => go('worrytime')} />
         ) : tab === 'worrytime' ? (
           <WorryTimeView worries={worries} settings={settings} onChange={reload} />
+        ) : tab === 'cas' ? (
+          <CasView entries={cas} onChange={reload} />
         ) : (
           <SettingsView settings={settings} onChange={reload} />
         )}

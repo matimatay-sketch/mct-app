@@ -40,3 +40,20 @@ export function mmss(totalSeconds: number): string {
   const s = Math.max(0, Math.round(totalSeconds))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
+
+/** Lokal dato som "YYYY-MM-DD" */
+export function isoDate(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+export function formatIsoDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  const date = new Date(y, m - 1, d)
+  const today = isoDate()
+  const yesterday = new Date()
+  yesterday.setDate(yesterday.getDate() - 1)
+  if (iso === today) return 'I dag'
+  if (iso === isoDate(yesterday)) return 'I går'
+  const s = dayFmt.format(date)
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
